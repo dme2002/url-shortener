@@ -50,7 +50,14 @@ Only the referer's host is stored, for privacy. `Clicks.Code` has no foreign key
 
 ### Database schema
 
-The schema is created at startup with `EnsureCreated`; there are no EF migrations yet (planned before production). `EnsureCreated` does nothing if the database already has tables, so model changes don't reach an existing dev database. Recreate it with `docker compose down -v`, which deletes all local data.
+EF Core migrations live in `Infrastructure/Persistence/Migrations` and are applied at startup by `InitializeDatabaseAsync`. After changing the model, add one (`MigrationTests` fails otherwise):
+
+```bash
+dotnet tool restore
+dotnet ef migrations add <Name> --project src/UrlShortener.Infrastructure --startup-project src/UrlShortener.Infrastructure --output-dir Persistence/Migrations
+```
+
+Infrastructure is its own startup project here because `DesignTimeDbContextFactory` lives there; it has no connection string, so commands that connect need `--connection`. Databases created earlier with `EnsureCreated` need `scripts/baseline-migrations.sql` once, or startup fails because the tables already exist.
 
 ## Conventions
 

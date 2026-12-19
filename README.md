@@ -41,6 +41,16 @@ dotnet run --project src/UrlShortener.Api
 dotnet test
 ```
 
+## Migraciones
+
+```bash
+dotnet tool restore
+dotnet ef migrations add <Nombre> --project src/UrlShortener.Infrastructure --startup-project src/UrlShortener.Infrastructure --output-dir Persistence/Migrations
+```
+
+El API las aplica al arrancar. Si tu base se creó antes de que hubiera migraciones, ejecuta una sola vez
+`scripts/baseline-migrations.sql` sobre ella; sin eso el API no arranca porque las tablas ya existen.
+
 ## Endpoints
 
 | Método | Ruta | Descripción |
@@ -66,4 +76,5 @@ Ejemplos listos en `src/UrlShortener.Api/requests.http`.
   Si la cola se llena se descartan clics antes que frenar redirecciones. Si el proceso muere de golpe
   se pierden como máximo unos segundos de clics; para eso más adelante va SQS o Kafka.
 - **Solo el host del referer**: se guarda `www.facebook.com` y no la URL completa, que puede traer datos personales.
-- **EnsureCreated** para el MVP. Antes de producción, cambiar a migraciones de EF Core.
+- **Migraciones de EF Core**: el API las aplica al arrancar. EF Core 8 no bloquea migraciones simultáneas, así que
+  con varias réplicas conviene aplicarlas en un paso aparte del despliegue.
