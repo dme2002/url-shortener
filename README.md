@@ -14,6 +14,7 @@ src/
   UrlShortener.Api             Minimal API, rate limiting, Swagger, health check
 tests/
   UrlShortener.UnitTests       Pruebas de dominio y casos de uso con fakes en memoria
+  UrlShortener.IntegrationTests  El API completo contra SQL Server y Redis reales (Testcontainers)
 ```
 
 ## Levantar todo con Docker
@@ -38,8 +39,12 @@ dotnet run --project src/UrlShortener.Api
 ## Pruebas
 
 ```bash
-dotnet test
+dotnet test                                    # todas; necesita Docker corriendo
+dotnet test tests/UrlShortener.UnitTests       # solo unitarias, sin Docker
 ```
+
+Las de integración levantan sus propios contenedores en puertos libres y los borran al terminar;
+no tocan los de `docker compose`.
 
 ## Migraciones
 
