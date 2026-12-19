@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+# Si haces varios push seguidos, cancela la corrida vieja y deja solo la última
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build y pruebas
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Instalar .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore
+        run: dotnet restore UrlShortener.sln
+
+      - name: Build
+        run: dotnet build UrlShortener.sln --configuration Release --no-restore
+
+      - name: Pruebas
+        run: >
+          dotnet test UrlShortener.sln
+          --configuration Release
+          --no-build
+          --logger "trx;LogFileName=test-results.trx"
+          --results-directory ./TestResults
+
+      - name: Subir resultados de pruebas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: ./TestResults
+
+  docker:
+    name: Imagen Docker
+    runs-on: ubuntu-latest
+    needs: build-and-test
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Solo verifica que el Dockerfile construye; todavía no publica la imagen
+      - name: Build de la imagen
+        run: docker build -f src/UrlShortener.Api/Dockerfile -t url-shortener-api:ci .

@@ -23,6 +23,12 @@ public static class ShortUrlEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
+        app.MapGet("/api/v1/urls/{code}/stats", StatsAsync)
+            .WithName("GetShortUrlStats")
+            .WithTags("Urls")
+            .Produces<ShortUrlStats>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         // Las rutas literales (/health, /api/...) tienen prioridad sobre este parámetro
         app.MapGet("/{code}", RedirectAsync)
             .WithName("RedirectShortUrl")
@@ -47,12 +53,30 @@ public static class ShortUrlEndpoints
             : result.Error!.ToProblem();
     }
 
+    private static async Task<IResult> StatsAsync(
+        string code,
+        int? days,
+        GetShortUrlStatsHandler handler,
+        CancellationToken ct)
+    {
+        var result = await handler.HandleAsync(code, days, ct);
+
+        return result.IsSuccess
+            ? Results.Ok(result.Value)
+            : result.Error!.ToProblem();
+    }
+
     private static async Task<IResult> RedirectAsync(
         string code,
+        HttpRequest request,
         ResolveShortUrlHandler handler,
         CancellationToken ct)
     {
-        var result = await handler.HandleAsync(code, ct);
+        var click = new ClickMetadata(
+            request.Headers.Referer.ToString(),
+            request.Headers.UserAgent.ToString());
+
+        var result = await handler.HandleAsync(code, click, ct);
 
         // 302 y no 301: el 301 lo cachea el navegador y perderíamos visibilidad de los clics
         return result.IsSuccess

@@ -1,5 +1,7 @@
 # UrlShortener (MVP)
 
+![CI](https://github.com/dme2002/url-shortener/actions/workflows/ci.yml/badge.svg)
+
 Acortador de URLs en .NET 8 con Clean Architecture, SQL Server y Redis.
 
 ## Estructura
@@ -44,7 +46,8 @@ dotnet test
 | Método | Ruta | Descripción |
 |---|---|---|
 | POST | `/api/v1/urls` | Crea un link. Body: `longUrl`, `alias` opcional, `expiresAt` opcional. Límite de 20/min por IP |
-| GET | `/{code}` | Redirige con 302. 404 si no existe, 410 si expiró |
+| GET | `/{code}` | Redirige con 302 y registra el clic. 404 si no existe, 410 si expiró |
+| GET | `/api/v1/urls/{code}/stats?days=30` | Total de clics, último clic, clics por día (UTC) y top 10 de referers |
 | GET | `/health` | Health check |
 
 Ejemplos listos en `src/UrlShortener.Api/requests.http`.
@@ -58,12 +61,18 @@ Ejemplos listos en `src/UrlShortener.Api/requests.http`.
 - **Collation BIN2** en la columna `Code`: SQL Server por defecto no distingue mayúsculas y en base62 sí importan.
 - **Cache-aside con Redis**: si Redis se cae, el sistema sigue funcionando contra SQL.
 - **302 en vez de 301**: para no perder visibilidad de los clics cuando se agregue analítica.
+- **Clics asíncronos**: la redirección solo encola el clic en un `Channel` acotado en memoria (10,000) y responde.
+  Un `BackgroundService` vacía la cola cada 2 segundos y guarda en lotes de hasta 500.
+  Si la cola se llena se descartan clics antes que frenar redirecciones. Si el proceso muere de golpe
+  se pierden como máximo unos segundos de clics; para eso más adelante va SQS o Kafka.
+- **Solo el host del referer**: se guarda `www.facebook.com` y no la URL completa, que puede traer datos personales.
 - **EnsureCreated** para el MVP. Antes de producción, cambiar a migraciones de EF Core.
 
 ## Siguientes pasos
 
 1. Migraciones de EF Core en lugar de `EnsureCreated`
-2. Registro de clics asíncrono (Channel en memoria → luego SQS/Kafka) y endpoint de estadísticas
+2. Cola de clics durable con SQS o Kafka
 3. Autenticación con API keys y links por usuario
 4. Verificación de URLs contra Google Safe Browsing
 5. Pruebas de integración con Testcontainers
+6. Filtrar bots y previsualizadores (Slack, WhatsApp, Facebook) de las estadísticas
