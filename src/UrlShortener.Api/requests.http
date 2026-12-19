@@ -1,8 +1,11 @@
 @host = http://localhost:8080
+# Créala con: docker compose exec api dotnet UrlShortener.Api.dll api-keys create <nombre>
+@apiKey = usk_PEGA_AQUI_TU_CLAVE
 
 ### Crear link con código generado
 POST {{host}}/api/v1/urls
 Content-Type: application/json
+X-Api-Key: {{apiKey}}
 
 {
   "longUrl": "https://learn.microsoft.com/dotnet/core/whats-new/dotnet-8"
@@ -11,6 +14,7 @@ Content-Type: application/json
 ### Crear link con alias y expiración
 POST {{host}}/api/v1/urls
 Content-Type: application/json
+X-Api-Key: {{apiKey}}
 
 {
   "longUrl": "https://www.unah.edu.hn",
@@ -21,6 +25,7 @@ Content-Type: application/json
 ### Debe fallar: esquema no permitido
 POST {{host}}/api/v1/urls
 Content-Type: application/json
+X-Api-Key: {{apiKey}}
 
 {
   "longUrl": "javascript:alert(1)"
@@ -31,6 +36,7 @@ GET {{host}}/unah-2027
 
 ### Estadísticas de los últimos 7 días
 GET {{host}}/api/v1/urls/unah-2027/stats?days=7
+X-Api-Key: {{apiKey}}
 
 ### Health
 GET {{host}}/health

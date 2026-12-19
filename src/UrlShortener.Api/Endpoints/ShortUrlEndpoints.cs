@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using UrlShortener.Api.Auth;
 using UrlShortener.Application.Common;
 using UrlShortener.Application.ShortUrls;
 
@@ -6,6 +8,7 @@ namespace UrlShortener.Api.Endpoints;
 public static class RateLimitPolicies
 {
     public const string CreateLink = "create-link";
+    public const string Stats = "stats";
 }
 
 public sealed record CreateShortUrlRequest(string LongUrl, string? Alias, DateTimeOffset? ExpiresAt);
@@ -15,19 +18,25 @@ public static class ShortUrlEndpoints
     public static IEndpointRouteBuilder MapShortUrlEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapPost("/api/v1/urls", CreateAsync)
+            .RequireAuthorization()
             .RequireRateLimiting(RateLimitPolicies.CreateLink)
             .WithName("CreateShortUrl")
             .WithTags("Urls")
             .Produces<CreateShortUrlResult>(StatusCodes.Status201Created)
             .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
         app.MapGet("/api/v1/urls/{code}/stats", StatsAsync)
+            .RequireAuthorization()
+            .RequireRateLimiting(RateLimitPolicies.Stats)
             .WithName("GetShortUrlStats")
             .WithTags("Urls")
             .Produces<ShortUrlStats>()
-            .ProducesProblem(StatusCodes.Status404NotFound);
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
         // Las rutas literales (/health, /api/...) tienen prioridad sobre este parámetro
         app.MapGet("/{code}", RedirectAsync)
@@ -42,10 +51,11 @@ public static class ShortUrlEndpoints
 
     private static async Task<IResult> CreateAsync(
         CreateShortUrlRequest request,
+        ClaimsPrincipal user,
         CreateShortUrlHandler handler,
         CancellationToken ct)
     {
-        var command = new CreateShortUrlCommand(request.LongUrl, request.Alias, request.ExpiresAt?.UtcDateTime);
+        var command = new CreateShortUrlCommand(request.LongUrl, request.Alias, request.ExpiresAt?.UtcDateTime, user.GetApiKeyId());
         var result = await handler.HandleAsync(command, ct);
 
         return result.IsSuccess
@@ -56,10 +66,11 @@ public static class ShortUrlEndpoints
     private static async Task<IResult> StatsAsync(
         string code,
         int? days,
+        ClaimsPrincipal user,
         GetShortUrlStatsHandler handler,
         CancellationToken ct)
     {
-        var result = await handler.HandleAsync(code, days, ct);
+        var result = await handler.HandleAsync(code, days, user.GetApiKeyId(), ct);
 
         return result.IsSuccess
             ? Results.Ok(result.Value)

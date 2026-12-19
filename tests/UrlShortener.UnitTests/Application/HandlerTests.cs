@@ -10,6 +10,7 @@ namespace UrlShortener.UnitTests.Application;
 
 public class CreateShortUrlHandlerTests
 {
+    private const long ApiKeyId = 7;
     private readonly InMemoryRepository _repo = new();
     private readonly InMemoryCache _cache = new();
     private readonly FixedTimeProvider _time = new(new DateTimeOffset(2026, 12, 18, 12, 0, 0, TimeSpan.Zero));
@@ -24,32 +25,34 @@ public class CreateShortUrlHandlerTests
     [Fact]
     public async Task Genera_codigo_de_7_caracteres_y_lo_guarda()
     {
-        var result = await CreateHandler().HandleAsync(new("https://example.com", null, null), default);
+        var result = await CreateHandler().HandleAsync(new("https://example.com", null, null, ApiKeyId), default);
 
         Assert.True(result.IsSuccess);
         Assert.Equal(ShortCodeEncoder.Encode(1), result.Value.Code);
         Assert.Equal($"https://sho.rt/{result.Value.Code}", result.Value.ShortUrl);
         Assert.True(_repo.Items.ContainsKey(result.Value.Code));
         Assert.True(_cache.Items.ContainsKey(result.Value.Code));
+        Assert.Equal(ApiKeyId, _repo.Items[result.Value.Code].ApiKeyId);
     }
 
     [Fact]
     public async Task Usa_el_alias_cuando_viene()
     {
-        var result = await CreateHandler().HandleAsync(new("https://example.com", "promo", null), default);
+        var result = await CreateHandler().HandleAsync(new("https://example.com", "promo", null, ApiKeyId), default);
 
         Assert.True(result.IsSuccess);
         Assert.Equal("promo", result.Value.Code);
         Assert.True(_repo.Items["promo"].IsCustomAlias);
+        Assert.Equal(ApiKeyId, _repo.Items["promo"].ApiKeyId);
     }
 
     [Fact]
     public async Task Alias_repetido_devuelve_conflicto()
     {
         var handler = CreateHandler();
-        await handler.HandleAsync(new("https://example.com", "promo", null), default);
+        await handler.HandleAsync(new("https://example.com", "promo", null, ApiKeyId), default);
 
-        var result = await handler.HandleAsync(new("https://otro.com", "promo", null), default);
+        var result = await handler.HandleAsync(new("https://otro.com", "promo", null, ApiKeyId), default);
 
         Assert.False(result.IsSuccess);
         Assert.Equal(Errors.AliasTaken, result.Error);
@@ -62,7 +65,7 @@ public class CreateShortUrlHandlerTests
         var takenCode = ShortCodeEncoder.Encode(1);
         _repo.Items[takenCode] = ShortUrl.Create(takenCode, "https://x.com", _time.Now.UtcDateTime, null, true);
 
-        var result = await CreateHandler().HandleAsync(new("https://example.com", null, null), default);
+        var result = await CreateHandler().HandleAsync(new("https://example.com", null, null, ApiKeyId), default);
 
         Assert.True(result.IsSuccess);
         Assert.Equal(ShortCodeEncoder.Encode(2), result.Value.Code);
@@ -72,7 +75,7 @@ public class CreateShortUrlHandlerTests
     public async Task Rechaza_expiracion_en_el_pasado()
     {
         var past = _time.Now.UtcDateTime.AddMinutes(-1);
-        var result = await CreateHandler().HandleAsync(new("https://example.com", null, past), default);
+        var result = await CreateHandler().HandleAsync(new("https://example.com", null, past, ApiKeyId), default);
 
         Assert.Equal(Errors.ExpirationInPast, result.Error);
         Assert.Empty(_repo.Items);
@@ -174,6 +177,7 @@ public class ResolveShortUrlHandlerTests
 
 public class GetShortUrlStatsHandlerTests
 {
+    private const long ApiKeyId = 7;
     private readonly InMemoryRepository _repo = new();
     private readonly InMemoryClickRepository _clicks = new();
     private readonly FixedTimeProvider _time = new(new DateTimeOffset(2026, 12, 18, 15, 0, 0, TimeSpan.Zero));
@@ -181,7 +185,7 @@ public class GetShortUrlStatsHandlerTests
     private GetShortUrlStatsHandler CreateHandler() => new(_repo, _clicks, _time);
 
     private void SeedLink(string code = "abc1234") =>
-        _repo.Items[code] = ShortUrl.Create(code, "https://example.com", new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc), null, false);
+        _repo.Items[code] = ShortUrl.Create(code, "https://example.com", new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc), null, false, ApiKeyId);
 
     private void SeedClick(DateTime atUtc, string? referer = null, string code = "abc1234") =>
         _clicks.Items.Add(ClickEvent.Create(code, atUtc, referer, "Mozilla/5.0"));
@@ -189,7 +193,19 @@ public class GetShortUrlStatsHandlerTests
     [Fact]
     public async Task Link_inexistente_devuelve_not_found()
     {
-        var result = await CreateHandler().HandleAsync("noexiste", null, default);
+        var result = await CreateHandler().HandleAsync("noexiste", null, ApiKeyId, default);
+        Assert.Equal(Errors.LinkNotFound, result.Error);
+    }
+
+    [Theory]
+    [InlineData(99L)]
+    [InlineData(null)]
+    public async Task Link_de_otra_clave_o_sin_propietario_devuelve_not_found(long? owner)
+    {
+        _repo.Items["ajeno12"] = ShortUrl.Create("ajeno12", "https://example.com", _time.Now.UtcDateTime, null, false, owner);
+
+        var result = await CreateHandler().HandleAsync("ajeno12", null, ApiKeyId, default);
+
         Assert.Equal(Errors.LinkNotFound, result.Error);
     }
 
@@ -198,7 +214,7 @@ public class GetShortUrlStatsHandlerTests
     {
         SeedLink();
 
-        var stats = (await CreateHandler().HandleAsync("abc1234", 7, default)).Value;
+        var stats = (await CreateHandler().HandleAsync("abc1234", 7, ApiKeyId, default)).Value;
 
         Assert.Equal(0, stats.TotalClicks);
         Assert.Null(stats.LastClickAtUtc);
@@ -220,7 +236,7 @@ public class GetShortUrlStatsHandlerTests
         SeedClick(today.AddDays(-1));
         SeedClick(today, code: "otro123");
 
-        var stats = (await CreateHandler().HandleAsync("abc1234", 7, default)).Value;
+        var stats = (await CreateHandler().HandleAsync("abc1234", 7, ApiKeyId, default)).Value;
 
         Assert.Equal(4, stats.TotalClicks);
         Assert.Equal(today.AddHours(2), stats.LastClickAtUtc);
@@ -235,10 +251,10 @@ public class GetShortUrlStatsHandlerTests
     {
         // SQL Server devuelve datetime2 con Kind Unspecified, y así el JSON saldría sin la "Z"
         var fromSql = new DateTime(2026, 12, 18, 10, 0, 0, DateTimeKind.Unspecified);
-        _repo.Items["abc1234"] = ShortUrl.Create("abc1234", "https://example.com", fromSql, fromSql.AddDays(1), false);
+        _repo.Items["abc1234"] = ShortUrl.Create("abc1234", "https://example.com", fromSql, fromSql.AddDays(1), false, ApiKeyId);
         SeedClick(fromSql);
 
-        var stats = (await CreateHandler().HandleAsync("abc1234", 7, default)).Value;
+        var stats = (await CreateHandler().HandleAsync("abc1234", 7, ApiKeyId, default)).Value;
 
         Assert.Equal(DateTimeKind.Utc, stats.CreatedAtUtc.Kind);
         Assert.Equal(DateTimeKind.Utc, stats.ExpiresAtUtc!.Value.Kind);
@@ -252,7 +268,7 @@ public class GetShortUrlStatsHandlerTests
         SeedLink();
         SeedClick(new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc));
 
-        var stats = (await CreateHandler().HandleAsync("abc1234", 7, default)).Value;
+        var stats = (await CreateHandler().HandleAsync("abc1234", 7, ApiKeyId, default)).Value;
 
         Assert.Equal(1, stats.TotalClicks);
         Assert.Equal(0, stats.Daily.Sum(d => d.Clicks));
@@ -266,7 +282,7 @@ public class GetShortUrlStatsHandlerTests
     public async Task El_rango_de_dias_se_limita(int? requested, int expected)
     {
         SeedLink();
-        var stats = (await CreateHandler().HandleAsync("abc1234", requested, default)).Value;
+        var stats = (await CreateHandler().HandleAsync("abc1234", requested, ApiKeyId, default)).Value;
         Assert.Equal(expected, stats.Days);
         Assert.Equal(expected, stats.Daily.Count);
     }

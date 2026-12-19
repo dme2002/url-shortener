@@ -7,7 +7,7 @@ using UrlShortener.Domain.ShortUrls;
 
 namespace UrlShortener.Application.ShortUrls;
 
-public sealed record CreateShortUrlCommand(string LongUrl, string? Alias, DateTime? ExpiresAtUtc);
+public sealed record CreateShortUrlCommand(string LongUrl, string? Alias, DateTime? ExpiresAtUtc, long ApiKeyId);
 
 public sealed record CreateShortUrlResult(string Code, string ShortUrl, string LongUrl, DateTime? ExpiresAtUtc);
 
@@ -42,7 +42,7 @@ public sealed class CreateShortUrlHandler(
             if (UrlRules.ValidateAlias(alias) is { } aliasError)
                 return aliasError;
 
-            var entity = ShortUrl.Create(alias, longUrl, now, command.ExpiresAtUtc, isCustomAlias: true);
+            var entity = ShortUrl.Create(alias, longUrl, now, command.ExpiresAtUtc, isCustomAlias: true, command.ApiKeyId);
             if (!await repository.TryAddAsync(entity, ct))
                 return Errors.AliasTaken;
 
@@ -54,7 +54,7 @@ public sealed class CreateShortUrlHandler(
             {
                 var id = await idGenerator.NextAsync(ct);
                 var code = ShortCodeEncoder.Encode(id);
-                var entity = ShortUrl.Create(code, longUrl, now, command.ExpiresAtUtc, isCustomAlias: false);
+                var entity = ShortUrl.Create(code, longUrl, now, command.ExpiresAtUtc, isCustomAlias: false, command.ApiKeyId);
 
                 if (await repository.TryAddAsync(entity, ct))
                     created = entity;

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using UrlShortener.Domain.ApiKeys;
 using UrlShortener.Domain.ShortUrls;
 
 namespace UrlShortener.Infrastructure.Persistence;
@@ -25,6 +26,11 @@ internal sealed class ShortUrlConfiguration : IEntityTypeConfiguration<ShortUrl>
 
         builder.Property(x => x.CreatedAtUtc).HasColumnType("datetime2(3)");
         builder.Property(x => x.ExpiresAtUtc).HasColumnType("datetime2(3)");
+
+        builder.HasOne<ApiKey>()
+            .WithMany()
+            .HasForeignKey(x => x.ApiKeyId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         // Para un futuro job que limpie links vencidos
         builder.HasIndex(x => x.ExpiresAtUtc).HasFilter("[ExpiresAtUtc] IS NOT NULL");

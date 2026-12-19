@@ -11,6 +11,9 @@ public sealed class ShortUrl
     public DateTime? ExpiresAtUtc { get; private set; }
     public bool IsCustomAlias { get; private set; }
 
+    /// <summary>Clave dueña del link. Es null solo en links anteriores a las API keys.</summary>
+    public long? ApiKeyId { get; private set; }
+
     // Requerido por EF Core
     private ShortUrl() { }
 
@@ -19,7 +22,8 @@ public sealed class ShortUrl
         string longUrl,
         DateTime createdAtUtc,
         DateTime? expiresAtUtc,
-        bool isCustomAlias)
+        bool isCustomAlias,
+        long? apiKeyId = null)
     {
         if (string.IsNullOrWhiteSpace(code) || code.Length > MaxCodeLength)
             throw new DomainException("El código es obligatorio y no puede exceder 32 caracteres.");
@@ -36,7 +40,8 @@ public sealed class ShortUrl
             LongUrl = longUrl,
             CreatedAtUtc = createdAtUtc,
             ExpiresAtUtc = expiresAtUtc,
-            IsCustomAlias = isCustomAlias
+            IsCustomAlias = isCustomAlias,
+            ApiKeyId = apiKeyId
         };
     }
 

@@ -29,13 +29,15 @@ public sealed class GetShortUrlStatsHandler(
     private const int TopReferrers = 10;
     private const string DirectTraffic = "(directo)";
 
-    public async Task<Result<ShortUrlStats>> HandleAsync(string code, int? days, CancellationToken ct)
+    public async Task<Result<ShortUrlStats>> HandleAsync(string code, int? days, long apiKeyId, CancellationToken ct)
     {
         if (!UrlRules.IsWellFormedCode(code))
             return Errors.LinkNotFound;
 
         var shortUrl = await repository.GetByCodeAsync(code, ct);
-        if (shortUrl is null)
+
+        // Un link ajeno responde igual que uno inexistente
+        if (shortUrl is null || shortUrl.ApiKeyId != apiKeyId)
             return Errors.LinkNotFound;
 
         var range = Math.Clamp(days ?? DefaultDays, 1, MaxDays);
