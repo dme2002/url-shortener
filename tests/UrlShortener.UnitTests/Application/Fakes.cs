@@ -1,4 +1,5 @@
 using UrlShortener.Application.Abstractions;
+using UrlShortener.Domain.Clicks;
 using UrlShortener.Domain.ShortUrls;
 
 namespace UrlShortener.UnitTests.Application;
@@ -29,6 +30,49 @@ internal sealed class InMemoryCache : IShortUrlCache
     {
         Items[shortUrl.Code] = new CachedShortUrl(shortUrl.LongUrl, shortUrl.ExpiresAtUtc);
         return Task.CompletedTask;
+    }
+}
+
+internal sealed class InMemoryClickQueue : IClickQueue
+{
+    public List<ClickEvent> Items { get; } = [];
+
+    public bool TryEnqueue(ClickEvent click)
+    {
+        Items.Add(click);
+        return true;
+    }
+}
+
+/// <summary>Repositorio de clics que calcula el resumen en memoria, igual que lo haría SQL.</summary>
+internal sealed class InMemoryClickRepository : IClickRepository
+{
+    public List<ClickEvent> Items { get; } = [];
+
+    public Task AddRangeAsync(IReadOnlyCollection<ClickEvent> clicks, CancellationToken ct)
+    {
+        Items.AddRange(clicks);
+        return Task.CompletedTask;
+    }
+
+    public Task<ClickSummary> GetSummaryAsync(string code, DateTime fromUtc, int topReferrers, CancellationToken ct)
+    {
+        var byCode = Items.Where(c => c.Code == code).ToList();
+        var inRange = byCode.Where(c => c.ClickedAtUtc >= fromUtc).ToList();
+
+        var summary = new ClickSummary(
+            byCode.Count,
+            byCode.Count == 0 ? null : byCode.Max(c => c.ClickedAtUtc),
+            inRange.GroupBy(c => DateOnly.FromDateTime(c.ClickedAtUtc))
+                .Select(g => (g.Key, g.Count()))
+                .ToList(),
+            inRange.GroupBy(c => c.RefererHost)
+                .Select(g => (g.Key, g.Count()))
+                .OrderByDescending(x => x.Item2)
+                .Take(topReferrers)
+                .ToList());
+
+        return Task.FromResult(summary);
     }
 }
 

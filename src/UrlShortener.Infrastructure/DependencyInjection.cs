@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using UrlShortener.Application.Abstractions;
 using UrlShortener.Infrastructure.Caching;
+using UrlShortener.Infrastructure.Clicks;
 using UrlShortener.Infrastructure.Ids;
 using UrlShortener.Infrastructure.Persistence;
 
@@ -31,6 +32,12 @@ public static class DependencyInjection
         services.AddScoped<IShortUrlRepository, ShortUrlRepository>();
         services.AddSingleton<IIdGenerator, SqlSequenceIdGenerator>();
         services.AddSingleton<IShortUrlCache, RedisShortUrlCache>();
+
+        // Clics: la misma instancia hace de cola (para el handler) y de fuente (para el worker)
+        services.AddSingleton<ChannelClickQueue>();
+        services.AddSingleton<IClickQueue>(sp => sp.GetRequiredService<ChannelClickQueue>());
+        services.AddScoped<IClickRepository, ClickRepository>();
+        services.AddHostedService<ClickFlushService>();
 
         return services;
     }

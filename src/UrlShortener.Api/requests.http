@@ -29,5 +29,8 @@ Content-Type: application/json
 ### Redirigir (cambia el código por uno real)
 GET {{host}}/unah-2027
 
+### Estadísticas de los últimos 7 días
+GET {{host}}/api/v1/urls/unah-2027/stats?days=7
+
 ### Health
 GET {{host}}/health

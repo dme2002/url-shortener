@@ -11,6 +11,7 @@ public static class DependencyInjection
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<CreateShortUrlHandler>();
         services.AddScoped<ResolveShortUrlHandler>();
+        services.AddScoped<GetShortUrlStatsHandler>();
         return services;
     }
 }

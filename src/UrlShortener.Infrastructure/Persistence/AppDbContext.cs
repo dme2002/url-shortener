@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using UrlShortener.Domain.Clicks;
 using UrlShortener.Domain.ShortUrls;
 using UrlShortener.Infrastructure.Ids;
 
@@ -9,6 +10,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public const string IdBlockSequence = "IdBlockSequence";
 
     public DbSet<ShortUrl> ShortUrls => Set<ShortUrl>();
+    public DbSet<ClickEvent> Clicks => Set<ClickEvent>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
