@@ -60,10 +60,3 @@ Ejemplos listos en `src/UrlShortener.Api/requests.http`.
 - **302 en vez de 301**: para no perder visibilidad de los clics cuando se agregue analítica.
 - **EnsureCreated** para el MVP. Antes de producción, cambiar a migraciones de EF Core.
 
-## Siguientes pasos
-
-1. Migraciones de EF Core en lugar de `EnsureCreated`
-2. Registro de clics asíncrono (Channel en memoria → luego SQS/Kafka) y endpoint de estadísticas
-3. Autenticación con API keys y links por usuario
-4. Verificación de URLs contra Google Safe Browsing
-5. Pruebas de integración con Testcontainers
