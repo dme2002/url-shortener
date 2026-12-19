@@ -67,12 +67,3 @@ Ejemplos listos en `src/UrlShortener.Api/requests.http`.
   se pierden como máximo unos segundos de clics; para eso más adelante va SQS o Kafka.
 - **Solo el host del referer**: se guarda `www.facebook.com` y no la URL completa, que puede traer datos personales.
 - **EnsureCreated** para el MVP. Antes de producción, cambiar a migraciones de EF Core.
-
-## Siguientes pasos
-
-1. Migraciones de EF Core en lugar de `EnsureCreated`
-2. Cola de clics durable con SQS o Kafka
-3. Autenticación con API keys y links por usuario
-4. Verificación de URLs contra Google Safe Browsing
-5. Pruebas de integración con Testcontainers
-6. Filtrar bots y previsualizadores (Slack, WhatsApp, Facebook) de las estadísticas
