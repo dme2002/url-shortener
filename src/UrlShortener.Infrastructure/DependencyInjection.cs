@@ -1,3 +1,4 @@
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -43,8 +44,8 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Crea la base y el esquema si no existen. Reintenta porque el contenedor de SQL Server
-    /// tarda unos segundos en aceptar conexiones. Para producción, cambiar a migraciones.
+    /// Crea la base si no existe y aplica las migraciones pendientes. Reintenta porque el contenedor
+    /// de SQL Server tarda unos segundos en aceptar conexiones.
     /// </summary>
     public static async Task InitializeDatabaseAsync(this IServiceProvider services, CancellationToken ct = default)
     {
@@ -52,16 +53,20 @@ public static class DependencyInjection
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("DatabaseInitializer");
 
+        // "Ya existe un objeto con ese nombre": la base se creó con EnsureCreated y reintentar no ayuda.
+        // Se arregla con scripts/baseline-migrations.sql
+        const int objectAlreadyExists = 2714;
+
         const int maxAttempts = 10;
         for (var attempt = 1; ; attempt++)
         {
             try
             {
-                await db.Database.EnsureCreatedAsync(ct);
+                await db.Database.MigrateAsync(ct);
                 logger.LogInformation("Base de datos lista");
                 return;
             }
-            catch (Exception ex) when (attempt < maxAttempts)
+            catch (Exception ex) when (attempt < maxAttempts && ex is not SqlException { Number: objectAlreadyExists })
             {
                 logger.LogWarning(ex, "SQL Server aún no responde (intento {Attempt}/{Max})", attempt, maxAttempts);
                 await Task.Delay(TimeSpan.FromSeconds(3), ct);
