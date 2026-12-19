@@ -36,7 +36,7 @@ jobs:
           dotnet test UrlShortener.sln
           --configuration Release
           --no-build
-          --logger "trx;LogFileName=test-results.trx"
+          --logger "trx;LogFilePrefix=test-results"
           --results-directory ./TestResults
 
       - name: Subir resultados de pruebas

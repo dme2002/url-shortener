@@ -1,4 +1,4 @@
-
+﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.0.31903.59
@@ -16,6 +16,8 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "UrlShortener.Api", "src\UrlShortener.Api\UrlShortener.Api.csproj", "{D14D0A0F-D858-4C64-92D9-C28CB7F0F319}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "UrlShortener.UnitTests", "tests\UrlShortener.UnitTests\UrlShortener.UnitTests.csproj", "{6DC58543-2B2E-43BD-A1E4-79A06A3B388A}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "UrlShortener.IntegrationTests", "tests\UrlShortener.IntegrationTests\UrlShortener.IntegrationTests.csproj", "{F9B0BD8D-FDFE-4BF9-8FC5-9CAE2FE5695B}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -43,6 +45,10 @@ Global
 		{6DC58543-2B2E-43BD-A1E4-79A06A3B388A}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{6DC58543-2B2E-43BD-A1E4-79A06A3B388A}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{6DC58543-2B2E-43BD-A1E4-79A06A3B388A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F9B0BD8D-FDFE-4BF9-8FC5-9CAE2FE5695B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F9B0BD8D-FDFE-4BF9-8FC5-9CAE2FE5695B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F9B0BD8D-FDFE-4BF9-8FC5-9CAE2FE5695B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F9B0BD8D-FDFE-4BF9-8FC5-9CAE2FE5695B}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{1D11A018-B87F-416F-9082-DAD5887C3B9B} = {D5B274E6-1ED3-4F8F-B7F1-2ABDE9D27115}
@@ -50,5 +56,6 @@ Global
 		{3FDB3622-B18B-4BEA-A6F8-11F7B69EFB8D} = {D5B274E6-1ED3-4F8F-B7F1-2ABDE9D27115}
 		{D14D0A0F-D858-4C64-92D9-C28CB7F0F319} = {D5B274E6-1ED3-4F8F-B7F1-2ABDE9D27115}
 		{6DC58543-2B2E-43BD-A1E4-79A06A3B388A} = {3F6C402D-7EEE-4180-BA22-97F1A00BD3C2}
+		{F9B0BD8D-FDFE-4BF9-8FC5-9CAE2FE5695B} = {3F6C402D-7EEE-4180-BA22-97F1A00BD3C2}
 	EndGlobalSection
 EndGlobal
