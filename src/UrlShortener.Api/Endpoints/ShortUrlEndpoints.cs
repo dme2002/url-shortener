@@ -34,6 +34,7 @@ public static class ShortUrlEndpoints
             .WithName("GetShortUrlStats")
             .WithTags("Urls")
             .Produces<ShortUrlStats>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status429TooManyRequests);
@@ -66,11 +67,12 @@ public static class ShortUrlEndpoints
     private static async Task<IResult> StatsAsync(
         string code,
         int? days,
+        string? timeZone,
         ClaimsPrincipal user,
         GetShortUrlStatsHandler handler,
         CancellationToken ct)
     {
-        var result = await handler.HandleAsync(code, days, user.GetApiKeyId(), ct);
+        var result = await handler.HandleAsync(code, days, timeZone, user.GetApiKeyId(), ct);
 
         return result.IsSuccess
             ? Results.Ok(result.Value)

@@ -55,7 +55,7 @@ Middleware order matters: authentication, then rate limiter (partitions by key, 
 
 `ResolveShortUrlHandler` only enqueues a `ClickEvent` into `ChannelClickQueue` (bounded, in memory; drops clicks when full rather than slowing redirects). `ClickFlushService` drains it every 2 seconds in batches of up to 500. Its writes deliberately don't use `stoppingToken`, so shutting down mid-batch doesn't lose clicks; they get 10 seconds to finish. Failed batches are logged and not retried.
 
-Only the referer's host is stored, for privacy. `Clicks.Code` has no foreign key on purpose and must keep the same BIN2 collation as `ShortUrls.Code`. Stats group days in UTC and fill empty days with zeros. `datetime2` values come back from SQL with `Kind` unspecified, so mark them as UTC before returning them in JSON.
+Only the referer's host is stored, for privacy. `Clicks.Code` has no foreign key on purpose and must keep the same BIN2 collation as `ShortUrls.Code`. Stats group days in the optional `timeZone` (IANA name, default UTC) and fill empty days with zeros. SQL groups by quarter hour and `ClickRepository` folds those into local days, so all time zone logic stays in `TimeZones.cs`, including days whose midnight is skipped or repeated by DST. `datetime2` values come back from SQL with `Kind` unspecified, so mark them as UTC before returning them in JSON.
 
 ### Database schema
 

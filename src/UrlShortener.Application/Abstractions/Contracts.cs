@@ -36,7 +36,9 @@ public interface IClickQueue
 public interface IClickRepository
 {
     Task AddRangeAsync(IReadOnlyCollection<ClickEvent> clicks, CancellationToken ct);
-    Task<ClickSummary> GetSummaryAsync(string code, DateTime fromUtc, int topReferrers, CancellationToken ct);
+
+    /// <summary>Los días de <see cref="ClickSummary.DailySinceFrom"/> son los de la zona indicada.</summary>
+    Task<ClickSummary> GetSummaryAsync(string code, DateTime fromUtc, TimeZoneInfo timeZone, int topReferrers, CancellationToken ct);
 }
 
 public interface IApiKeyRepository

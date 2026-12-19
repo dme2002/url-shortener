@@ -16,6 +16,7 @@ public sealed record ShortUrlStats(
     long TotalClicks,
     DateTime? LastClickAtUtc,
     int Days,
+    string TimeZone,
     IReadOnlyList<DailyClicks> Daily,
     IReadOnlyList<ReferrerClicks> TopReferrers);
 
@@ -29,8 +30,11 @@ public sealed class GetShortUrlStatsHandler(
     private const int TopReferrers = 10;
     private const string DirectTraffic = "(directo)";
 
-    public async Task<Result<ShortUrlStats>> HandleAsync(string code, int? days, long apiKeyId, CancellationToken ct)
+    public async Task<Result<ShortUrlStats>> HandleAsync(string code, int? days, string? timeZone, long apiKeyId, CancellationToken ct)
     {
+        if (TimeZones.Find(timeZone) is not { } zone)
+            return Errors.TimeZoneInvalid;
+
         if (!UrlRules.IsWellFormedCode(code))
             return Errors.LinkNotFound;
 
@@ -42,12 +46,12 @@ public sealed class GetShortUrlStatsHandler(
 
         var range = Math.Clamp(days ?? DefaultDays, 1, MaxDays);
 
-        // Los días se agrupan en UTC. "Hoy" cuenta como uno de los días del rango.
-        var today = DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
+        // Los días son los de la zona pedida (UTC si no se indica). "Hoy" cuenta como uno de los días del rango.
+        var today = zone.LocalDate(time.GetUtcNow().UtcDateTime);
         var firstDay = today.AddDays(-(range - 1));
-        var fromUtc = firstDay.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var fromUtc = zone.StartOfDayUtc(firstDay);
 
-        var summary = await clicks.GetSummaryAsync(code, fromUtc, TopReferrers, ct);
+        var summary = await clicks.GetSummaryAsync(code, fromUtc, zone, TopReferrers, ct);
 
         // Rellenamos con ceros los días sin clics para que el frontend pueda graficar directo
         var byDay = summary.DailySinceFrom.ToDictionary(d => d.Date, d => d.Clicks);
@@ -68,6 +72,7 @@ public sealed class GetShortUrlStatsHandler(
             summary.TotalClicks,
             AsUtc(summary.LastClickAtUtc),
             range,
+            zone.Id,
             daily,
             referrers);
     }

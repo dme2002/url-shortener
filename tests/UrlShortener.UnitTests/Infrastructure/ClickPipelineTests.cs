@@ -139,6 +139,6 @@ internal sealed class RecordingClickRepository : IClickRepository
         Started.TrySetResult();
     }
 
-    public Task<ClickSummary> GetSummaryAsync(string code, DateTime fromUtc, int topReferrers, CancellationToken ct) =>
+    public Task<ClickSummary> GetSummaryAsync(string code, DateTime fromUtc, TimeZoneInfo timeZone, int topReferrers, CancellationToken ct) =>
         throw new NotSupportedException();
 }

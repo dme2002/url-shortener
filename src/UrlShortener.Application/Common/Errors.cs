@@ -35,6 +35,9 @@ public static class Errors
     public static readonly Error LinkExpired =
         new(ErrorType.Gone, "link.expired", "El link expiró.");
 
+    public static readonly Error TimeZoneInvalid =
+        new(ErrorType.Validation, "time_zone.invalid", "La zona horaria no existe. Usa un nombre IANA, por ejemplo America/Tegucigalpa.");
+
     public static readonly Error ApiKeyNameInvalid =
         new(ErrorType.Validation, "api_key.name_invalid", "El nombre de la clave es obligatorio y no puede exceder 100 caracteres.");
 

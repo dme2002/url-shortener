@@ -1,4 +1,5 @@
 using UrlShortener.Application.Abstractions;
+using UrlShortener.Application.Common;
 using UrlShortener.Domain.Clicks;
 using UrlShortener.Domain.Codes;
 using UrlShortener.Domain.ShortUrls;
@@ -61,7 +62,7 @@ internal sealed class InMemoryClickRepository : IClickRepository
         return Task.CompletedTask;
     }
 
-    public Task<ClickSummary> GetSummaryAsync(string code, DateTime fromUtc, int topReferrers, CancellationToken ct)
+    public Task<ClickSummary> GetSummaryAsync(string code, DateTime fromUtc, TimeZoneInfo timeZone, int topReferrers, CancellationToken ct)
     {
         var byCode = Items.Where(c => c.Code == code).ToList();
         var inRange = byCode.Where(c => c.ClickedAtUtc >= fromUtc).ToList();
@@ -69,7 +70,7 @@ internal sealed class InMemoryClickRepository : IClickRepository
         var summary = new ClickSummary(
             byCode.Count,
             byCode.Count == 0 ? null : byCode.Max(c => c.ClickedAtUtc),
-            inRange.GroupBy(c => DateOnly.FromDateTime(c.ClickedAtUtc))
+            inRange.GroupBy(c => timeZone.LocalDate(c.ClickedAtUtc))
                 .Select(g => (g.Key, g.Count()))
                 .ToList(),
             inRange.GroupBy(c => c.RefererHost)
