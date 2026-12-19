@@ -14,6 +14,7 @@ public sealed record CreateShortUrlResult(string Code, string ShortUrl, string L
 public sealed class CreateShortUrlHandler(
     IShortUrlRepository repository,
     IIdGenerator idGenerator,
+    ShortCodeEncoder encoder,
     IShortUrlCache cache,
     IOptions<ShortenerOptions> options,
     TimeProvider time)
@@ -53,7 +54,7 @@ public sealed class CreateShortUrlHandler(
             for (var attempt = 0; attempt < MaxGeneratedAttempts && created is null; attempt++)
             {
                 var id = await idGenerator.NextAsync(ct);
-                var code = ShortCodeEncoder.Encode(id);
+                var code = encoder.Encode(id);
                 var entity = ShortUrl.Create(code, longUrl, now, command.ExpiresAtUtc, isCustomAlias: false, command.ApiKeyId);
 
                 if (await repository.TryAddAsync(entity, ct))

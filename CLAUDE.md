@@ -11,12 +11,12 @@ dotnet test tests/UrlShortener.UnitTests                           # unit tests 
 dotnet test --filter "FullyQualifiedName~UrlRulesTests"            # one class
 dotnet test --filter "FullyQualifiedName~Usa_el_alias_cuando_viene" # one test
 
-docker compose up --build                                          # everything, API on http://localhost:8080
+docker compose up --build                                          # everything, API on http://localhost:8080 (needs .env)
 docker compose up -d sqlserver redis                               # infrastructure only, then:
 dotnet run --project src/UrlShortener.Api
 ```
 
-Both ways of running the API use port 8080, so don't run them together. Swagger is at `/swagger` (Development only); sample requests are in `src/UrlShortener.Api/requests.http`.
+Nothing secret is in the repo: compose reads `.env` (template in `.env.example`), and `dotnet run` outside Docker reads user-secrets (setup in the README). Both ways of running the API use port 8080, so don't run them together. Swagger is at `/swagger` (Development only); sample requests are in `src/UrlShortener.Api/requests.http`.
 
 ## Architecture
 
@@ -29,7 +29,7 @@ Both ways of running the API use port 8080, so don't run them together. Swagger 
 
 ### Code generation (spans Domain, Application and Infrastructure)
 
-`SqlSequenceIdGenerator` takes a block of 1000 IDs from a SQL `SEQUENCE` and hands them out in memory. It must stay a singleton, and the sequence increment and block size share the `BlockSize` constant; if they diverge, replicas get overlapping IDs. `ShortCodeEncoder` then applies an affine permutation mod 62^7 and encodes to 7 base62 characters. Changing its multiplier or offset on a deployment with data can make new codes collide with existing ones, and breaks the expected codes pinned in `CodeTests.cs`.
+`SqlSequenceIdGenerator` takes a block of 1000 IDs from a SQL `SEQUENCE` and hands them out in memory. It must stay a singleton, and the sequence increment and block size share the `BlockSize` constant; if they diverge, replicas get overlapping IDs. `ShortCodeEncoder` then applies an affine permutation mod 62^7 and encodes to 7 base62 characters. Its multiplier and offset are per-deployment configuration (`Shortener:CodeMultiplier` / `CodeOffset`, generated with `codes generate`); the API refuses to start without a valid pair. Changing them on a deployment with data can make new codes collide with existing ones.
 
 Generated codes and custom aliases share one key space (`ShortUrl.Code`, the primary key). Uniqueness is enforced by the insert itself: `TryAddAsync` returns `false` on a duplicate key, which means a conflict for aliases and a retry with a new ID for generated codes.
 

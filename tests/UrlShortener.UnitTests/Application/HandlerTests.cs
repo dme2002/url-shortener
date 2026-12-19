@@ -3,7 +3,6 @@ using UrlShortener.Application.Abstractions;
 using UrlShortener.Application.Common;
 using UrlShortener.Application.ShortUrls;
 using UrlShortener.Domain.Clicks;
-using UrlShortener.Domain.Codes;
 using UrlShortener.Domain.ShortUrls;
 
 namespace UrlShortener.UnitTests.Application;
@@ -18,6 +17,7 @@ public class CreateShortUrlHandlerTests
     private CreateShortUrlHandler CreateHandler(long firstId = 1) => new(
         _repo,
         new SequentialIdGenerator(firstId),
+        TestEncoder.Instance,
         _cache,
         Options.Create(new ShortenerOptions { BaseUrl = "https://sho.rt/" }),
         _time);
@@ -28,7 +28,7 @@ public class CreateShortUrlHandlerTests
         var result = await CreateHandler().HandleAsync(new("https://example.com", null, null, ApiKeyId), default);
 
         Assert.True(result.IsSuccess);
-        Assert.Equal(ShortCodeEncoder.Encode(1), result.Value.Code);
+        Assert.Equal(TestEncoder.Instance.Encode(1), result.Value.Code);
         Assert.Equal($"https://sho.rt/{result.Value.Code}", result.Value.ShortUrl);
         Assert.True(_repo.Items.ContainsKey(result.Value.Code));
         Assert.True(_cache.Items.ContainsKey(result.Value.Code));
@@ -62,13 +62,13 @@ public class CreateShortUrlHandlerTests
     public async Task Reintenta_si_el_codigo_generado_choca_con_un_alias()
     {
         // Alguien registró como alias justo el código que tocaría al id 1
-        var takenCode = ShortCodeEncoder.Encode(1);
+        var takenCode = TestEncoder.Instance.Encode(1);
         _repo.Items[takenCode] = ShortUrl.Create(takenCode, "https://x.com", _time.Now.UtcDateTime, null, true);
 
         var result = await CreateHandler().HandleAsync(new("https://example.com", null, null, ApiKeyId), default);
 
         Assert.True(result.IsSuccess);
-        Assert.Equal(ShortCodeEncoder.Encode(2), result.Value.Code);
+        Assert.Equal(TestEncoder.Instance.Encode(2), result.Value.Code);
     }
 
     [Fact]
