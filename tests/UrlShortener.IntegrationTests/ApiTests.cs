@@ -6,7 +6,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using UrlShortener.Application.ApiKeys;
+using UrlShortener.Application.Common;
 using UrlShortener.Application.ShortUrls;
+using UrlShortener.Domain.Clicks;
 using UrlShortener.Domain.ShortUrls;
 
 namespace UrlShortener.IntegrationTests;
@@ -63,6 +65,42 @@ public class ApiTests(ApiFixture fixture)
             await Task.Delay(500);
         }
         return stats;
+    }
+
+    [Theory]
+    [InlineData("America/Tegucigalpa", "zona1")]
+    [InlineData("Asia/Kathmandu", "zona2")] // UTC+5:45
+    public async Task Los_clics_por_dia_respetan_la_zona_horaria(string zoneName, string code)
+    {
+        var owner = await _api.CreateClientWithNewKeyAsync();
+        await PostAsync(owner, code);
+
+        // Un clic un minuto antes de la medianoche local y dos desde la medianoche
+        var zone = TimeZones.Find(zoneName)!;
+        var today = zone.LocalDate(DateTime.UtcNow);
+        var midnight = zone.StartOfDayUtc(today);
+        await _api.WithDbAsync(async db =>
+        {
+            db.Clicks.AddRange(
+                ClickEvent.Create(code, midnight.AddMinutes(-1), null, null),
+                ClickEvent.Create(code, midnight, null, null),
+                ClickEvent.Create(code, midnight.AddHours(3), null, null));
+            await db.SaveChangesAsync();
+        });
+
+        var stats = (await owner.GetFromJsonAsync<ShortUrlStats>($"/api/v1/urls/{code}/stats?days=2&timeZone={zoneName}"))!;
+
+        Assert.Equal(new[] { new DailyClicks(today.AddDays(-1), 1), new DailyClicks(today, 2) }, stats.Daily);
+    }
+
+    [Fact]
+    public async Task Zona_horaria_desconocida_responde_400()
+    {
+        var client = await _api.CreateClientWithNewKeyAsync();
+        await PostAsync(client, "zonamala");
+
+        await AssertProblemAsync(
+            await client.GetAsync("/api/v1/urls/zonamala/stats?timeZone=Marte/Olimpo"), HttpStatusCode.BadRequest, "time_zone.invalid");
     }
 
     [Fact]

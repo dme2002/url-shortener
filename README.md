@@ -96,7 +96,7 @@ Al revocar una clave sus links siguen redirigiendo, pero nadie puede ver sus est
 |---|---|---|
 | POST | `/api/v1/urls` | Crea un link. Body: `longUrl`, `alias` opcional, `expiresAt` opcional. Requiere API key. Límite de 20/min por clave |
 | GET | `/{code}` | Redirige con 302 y registra el clic. 404 si no existe, 410 si expiró |
-| GET | `/api/v1/urls/{code}/stats?days=30` | Total de clics, último clic, clics por día (UTC) y top 10 de referers. Requiere la API key dueña del link. Límite de 60/min por clave |
+| GET | `/api/v1/urls/{code}/stats?days=30&timeZone=America/Tegucigalpa` | Total de clics, último clic, clics por día y top 10 de referers. `timeZone` es un nombre IANA y define dónde empieza cada día; por defecto, UTC. Requiere la API key dueña del link. Límite de 60/min por clave |
 | GET | `/health` | Health check |
 
 Ejemplos listos en `src/UrlShortener.Api/requests.http`.

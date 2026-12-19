@@ -193,7 +193,7 @@ public class GetShortUrlStatsHandlerTests
     [Fact]
     public async Task Link_inexistente_devuelve_not_found()
     {
-        var result = await CreateHandler().HandleAsync("noexiste", null, ApiKeyId, default);
+        var result = await CreateHandler().HandleAsync("noexiste", null, null, ApiKeyId, default);
         Assert.Equal(Errors.LinkNotFound, result.Error);
     }
 
@@ -204,7 +204,7 @@ public class GetShortUrlStatsHandlerTests
     {
         _repo.Items["ajeno12"] = ShortUrl.Create("ajeno12", "https://example.com", _time.Now.UtcDateTime, null, false, owner);
 
-        var result = await CreateHandler().HandleAsync("ajeno12", null, ApiKeyId, default);
+        var result = await CreateHandler().HandleAsync("ajeno12", null, null, ApiKeyId, default);
 
         Assert.Equal(Errors.LinkNotFound, result.Error);
     }
@@ -214,7 +214,7 @@ public class GetShortUrlStatsHandlerTests
     {
         SeedLink();
 
-        var stats = (await CreateHandler().HandleAsync("abc1234", 7, ApiKeyId, default)).Value;
+        var stats = (await CreateHandler().HandleAsync("abc1234", 7, null, ApiKeyId, default)).Value;
 
         Assert.Equal(0, stats.TotalClicks);
         Assert.Null(stats.LastClickAtUtc);
@@ -236,7 +236,7 @@ public class GetShortUrlStatsHandlerTests
         SeedClick(today.AddDays(-1));
         SeedClick(today, code: "otro123");
 
-        var stats = (await CreateHandler().HandleAsync("abc1234", 7, ApiKeyId, default)).Value;
+        var stats = (await CreateHandler().HandleAsync("abc1234", 7, null, ApiKeyId, default)).Value;
 
         Assert.Equal(4, stats.TotalClicks);
         Assert.Equal(today.AddHours(2), stats.LastClickAtUtc);
@@ -254,7 +254,7 @@ public class GetShortUrlStatsHandlerTests
         _repo.Items["abc1234"] = ShortUrl.Create("abc1234", "https://example.com", fromSql, fromSql.AddDays(1), false, ApiKeyId);
         SeedClick(fromSql);
 
-        var stats = (await CreateHandler().HandleAsync("abc1234", 7, ApiKeyId, default)).Value;
+        var stats = (await CreateHandler().HandleAsync("abc1234", 7, null, ApiKeyId, default)).Value;
 
         Assert.Equal(DateTimeKind.Utc, stats.CreatedAtUtc.Kind);
         Assert.Equal(DateTimeKind.Utc, stats.ExpiresAtUtc!.Value.Kind);
@@ -263,12 +263,38 @@ public class GetShortUrlStatsHandlerTests
     }
 
     [Fact]
+    public async Task Los_dias_se_agrupan_en_la_zona_pedida()
+    {
+        // 19 de diciembre 05:25 UTC son las 23:25 del 18 en Honduras
+        _time.Now = new DateTimeOffset(2026, 12, 19, 5, 30, 0, TimeSpan.Zero);
+        SeedLink();
+        SeedClick(new DateTime(2026, 12, 19, 5, 25, 0, DateTimeKind.Utc));
+
+        var utc = (await CreateHandler().HandleAsync("abc1234", 2, null, ApiKeyId, default)).Value;
+        var honduras = (await CreateHandler().HandleAsync("abc1234", 2, "America/Tegucigalpa", ApiKeyId, default)).Value;
+
+        Assert.Equal("UTC", utc.TimeZone);
+        Assert.Equal(new DailyClicks(new DateOnly(2026, 12, 19), 1), utc.Daily[^1]);
+        Assert.Equal("America/Tegucigalpa", honduras.TimeZone);
+        Assert.Equal(new DailyClicks(new DateOnly(2026, 12, 18), 1), honduras.Daily[^1]);
+        Assert.Equal(utc.LastClickAtUtc, honduras.LastClickAtUtc);
+    }
+
+    [Fact]
+    public async Task Zona_desconocida_devuelve_error()
+    {
+        SeedLink();
+        var result = await CreateHandler().HandleAsync("abc1234", 7, "Marte/Olimpo", ApiKeyId, default);
+        Assert.Equal(Errors.TimeZoneInvalid, result.Error);
+    }
+
+    [Fact]
     public async Task Clics_fuera_del_rango_cuentan_en_el_total_pero_no_en_la_grafica()
     {
         SeedLink();
         SeedClick(new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc));
 
-        var stats = (await CreateHandler().HandleAsync("abc1234", 7, ApiKeyId, default)).Value;
+        var stats = (await CreateHandler().HandleAsync("abc1234", 7, null, ApiKeyId, default)).Value;
 
         Assert.Equal(1, stats.TotalClicks);
         Assert.Equal(0, stats.Daily.Sum(d => d.Clicks));
@@ -282,7 +308,7 @@ public class GetShortUrlStatsHandlerTests
     public async Task El_rango_de_dias_se_limita(int? requested, int expected)
     {
         SeedLink();
-        var stats = (await CreateHandler().HandleAsync("abc1234", requested, ApiKeyId, default)).Value;
+        var stats = (await CreateHandler().HandleAsync("abc1234", requested, null, ApiKeyId, default)).Value;
         Assert.Equal(expected, stats.Days);
         Assert.Equal(expected, stats.Daily.Count);
     }

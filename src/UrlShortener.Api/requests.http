@@ -35,7 +35,7 @@ X-Api-Key: {{apiKey}}
 GET {{host}}/unah-2027
 
 ### Estadísticas de los últimos 7 días
-GET {{host}}/api/v1/urls/unah-2027/stats?days=7
+GET {{host}}/api/v1/urls/unah-2027/stats?days=7&timeZone=America/Tegucigalpa
 X-Api-Key: {{apiKey}}
 
 ### Health
