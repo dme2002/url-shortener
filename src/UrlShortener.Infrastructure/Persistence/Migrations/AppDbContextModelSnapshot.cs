@@ -25,6 +25,40 @@ namespace UrlShortener.Infrastructure.Persistence.Migrations
             modelBuilder.HasSequence("IdBlockSequence")
                 .IncrementsBy(1000);
 
+            modelBuilder.Entity("UrlShortener.Domain.ApiKeys.ApiKey", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<byte[]>("KeyHash")
+                        .IsRequired()
+                        .HasColumnType("binary(32)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("RevokedAtUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("KeyHash")
+                        .IsUnique();
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("ApiKeys", (string)null);
+                });
+
             modelBuilder.Entity("UrlShortener.Domain.Clicks.ClickEvent", b =>
                 {
                     b.Property<long>("Id")
@@ -66,6 +100,9 @@ namespace UrlShortener.Infrastructure.Persistence.Migrations
                         .HasColumnType("varchar(32)")
                         .UseCollation("Latin1_General_100_BIN2");
 
+                    b.Property<long?>("ApiKeyId")
+                        .HasColumnType("bigint");
+
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime2(3)");
 
@@ -82,10 +119,20 @@ namespace UrlShortener.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Code");
 
+                    b.HasIndex("ApiKeyId");
+
                     b.HasIndex("ExpiresAtUtc")
                         .HasFilter("[ExpiresAtUtc] IS NOT NULL");
 
                     b.ToTable("ShortUrls", (string)null);
+                });
+
+            modelBuilder.Entity("UrlShortener.Domain.ShortUrls.ShortUrl", b =>
+                {
+                    b.HasOne("UrlShortener.Domain.ApiKeys.ApiKey", null)
+                        .WithMany()
+                        .HasForeignKey("ApiKeyId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 #pragma warning restore 612, 618
         }

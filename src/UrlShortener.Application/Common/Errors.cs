@@ -34,4 +34,13 @@ public static class Errors
 
     public static readonly Error LinkExpired =
         new(ErrorType.Gone, "link.expired", "El link expiró.");
+
+    public static readonly Error ApiKeyNameInvalid =
+        new(ErrorType.Validation, "api_key.name_invalid", "El nombre de la clave es obligatorio y no puede exceder 100 caracteres.");
+
+    public static readonly Error ApiKeyNameTaken =
+        new(ErrorType.Conflict, "api_key.name_taken", "Ya existe una clave con ese nombre.");
+
+    public static readonly Error ApiKeyNotFound =
+        new(ErrorType.NotFound, "api_key.not_found", "No hay una clave activa con ese nombre.");
 }

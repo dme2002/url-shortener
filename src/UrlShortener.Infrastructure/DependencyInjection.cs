@@ -31,6 +31,7 @@ public static class DependencyInjection
         });
 
         services.AddScoped<IShortUrlRepository, ShortUrlRepository>();
+        services.AddScoped<IApiKeyRepository, ApiKeyRepository>();
         services.AddSingleton<IIdGenerator, SqlSequenceIdGenerator>();
         services.AddSingleton<IShortUrlCache, RedisShortUrlCache>();
 

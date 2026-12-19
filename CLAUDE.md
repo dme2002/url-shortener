@@ -32,6 +32,14 @@ Both ways of running the API use port 8080, so don't run them together. Swagger 
 
 Generated codes and custom aliases share one key space (`ShortUrl.Code`, the primary key). Uniqueness is enforced by the insert itself: `TryAddAsync` returns `false` on a duplicate key, which means a conflict for aliases and a retry with a new ID for generated codes.
 
+### API keys and ownership
+
+Creating links and reading stats require an `X-Api-Key` header; redirects are public. `ApiKeyAuthenticationHandler` (Api) puts the key's ID in the `NameIdentifier` claim, and endpoints pass it to the handlers. Stats return `LinkNotFound` for links owned by another key, so ownership never leaks.
+
+Keys are managed only from the command line (`api-keys create|revoke <name>`, handled in `Program.cs` before the server starts); there is deliberately no HTTP endpoint. Only the SHA-256 hash is stored. `ShortUrl.ApiKeyId` is null only for links that predate API keys, and the first key ever created claims them, in a serializable transaction in `ApiKeyRepository`.
+
+Middleware order matters: authentication, then rate limiter (partitions by key, or by IP when unauthenticated), then authorization.
+
 ### Redirect path
 
 `GET /{code}` checks the code format, then Redis, then SQL (cache-aside). Creating a link also pre-warms the cache. Constraints to preserve:

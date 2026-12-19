@@ -39,6 +39,20 @@ public interface IClickRepository
     Task<ClickSummary> GetSummaryAsync(string code, DateTime fromUtc, int topReferrers, CancellationToken ct);
 }
 
+public interface IApiKeyRepository
+{
+    Task<long?> FindActiveIdAsync(byte[] keyHash, CancellationToken ct);
+
+    /// <summary>
+    /// Guarda la clave. Si es la primera, le asigna los links sin dueño y devuelve cuántos fueron.
+    /// Devuelve null si el nombre ya existe.
+    /// </summary>
+    Task<int?> TryAddAsync(string name, byte[] keyHash, DateTime createdAtUtc, CancellationToken ct);
+
+    /// <summary>Devuelve false si no hay una clave activa con ese nombre.</summary>
+    Task<bool> TryRevokeAsync(string name, DateTime revokedAtUtc, CancellationToken ct);
+}
+
 public sealed record ClickSummary(
     long TotalClicks,
     DateTime? LastClickAtUtc,

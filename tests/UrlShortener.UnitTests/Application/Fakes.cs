@@ -76,6 +76,35 @@ internal sealed class InMemoryClickRepository : IClickRepository
     }
 }
 
+internal sealed class InMemoryApiKeyRepository : IApiKeyRepository
+{
+    private readonly Dictionary<string, (long Id, byte[] Hash, bool Revoked)> _keys = new(StringComparer.OrdinalIgnoreCase);
+
+    public IEnumerable<byte[]> Hashes => _keys.Values.Select(k => k.Hash);
+    public int Lookups { get; private set; }
+
+    public Task<long?> FindActiveIdAsync(byte[] keyHash, CancellationToken ct)
+    {
+        Lookups++;
+        return Task.FromResult(_keys.Values
+            .Where(k => !k.Revoked && k.Hash.SequenceEqual(keyHash))
+            .Select(k => (long?)k.Id)
+            .FirstOrDefault());
+    }
+
+    public Task<int?> TryAddAsync(string name, byte[] keyHash, DateTime createdAtUtc, CancellationToken ct) =>
+        Task.FromResult<int?>(_keys.TryAdd(name, (_keys.Count + 1, keyHash, false)) ? 0 : null);
+
+    public Task<bool> TryRevokeAsync(string name, DateTime revokedAtUtc, CancellationToken ct)
+    {
+        if (!_keys.TryGetValue(name, out var key) || key.Revoked)
+            return Task.FromResult(false);
+
+        _keys[name] = key with { Revoked = true };
+        return Task.FromResult(true);
+    }
+}
+
 internal sealed class SequentialIdGenerator(long start = 1) : IIdGenerator
 {
     private long _next = start;
