@@ -3,9 +3,9 @@ services:
     image: mcr.microsoft.com/mssql/server:2022-latest
     environment:
       ACCEPT_EULA: "Y"
-      MSSQL_SA_PASSWORD: "${SA_PASSWORD:-Dev_Passw0rd!2026}"
+      MSSQL_SA_PASSWORD: "${SA_PASSWORD:?copia .env.example como .env y complétalo}"
     ports:
-      - "1433:1433"
+      - "127.0.0.1:1433:1433" # solo accesible desde este equipo
     volumes:
       - sqldata:/var/opt/mssql
     healthcheck:
@@ -19,7 +19,7 @@ services:
     image: redis:7-alpine
     command: ["redis-server", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
 
   api:
     build:
@@ -27,9 +27,11 @@ services:
       dockerfile: src/UrlShortener.Api/Dockerfile
     environment:
       ASPNETCORE_ENVIRONMENT: Development
-      ConnectionStrings__SqlServer: "Server=sqlserver,1433;Database=UrlShortener;User Id=sa;Password=${SA_PASSWORD:-Dev_Passw0rd!2026};TrustServerCertificate=True"
+      ConnectionStrings__SqlServer: "Server=sqlserver,1433;Database=UrlShortener;User Id=sa;Password=${SA_PASSWORD:?copia .env.example como .env y complétalo};TrustServerCertificate=True"
       ConnectionStrings__Redis: "redis:6379,abortConnect=false,connectTimeout=2000,syncTimeout=1000"
       Shortener__BaseUrl: "http://localhost:8080"
+      Shortener__CodeMultiplier: "${CODE_MULTIPLIER:?copia .env.example como .env y complétalo}"
+      Shortener__CodeOffset: "${CODE_OFFSET:?copia .env.example como .env y complétalo}"
     ports:
       - "8080:8080"
     depends_on:

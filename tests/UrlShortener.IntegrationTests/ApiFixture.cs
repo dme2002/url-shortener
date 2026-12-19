@@ -58,6 +58,8 @@ public sealed class ApiFactory(string sqlConnection, string redisConnection) : W
         // UseSetting y no ConfigureAppConfiguration: Program.cs lee las cadenas de conexión antes de Build()
         builder.UseSetting("ConnectionStrings:SqlServer", sqlConnection);
         builder.UseSetting("ConnectionStrings:Redis", redisConnection);
+        builder.UseSetting("Shortener:CodeMultiplier", "2176477521739");
+        builder.UseSetting("Shortener:CodeOffset", "1234567890123");
     }
 
     public HttpClient CreateApiClient(string? apiKey = null)

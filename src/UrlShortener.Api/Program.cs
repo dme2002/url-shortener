@@ -6,11 +6,26 @@ using UrlShortener.Api.Commands;
 using UrlShortener.Api.Endpoints;
 using UrlShortener.Application;
 using UrlShortener.Application.Common;
+using UrlShortener.Domain.Codes;
 using UrlShortener.Infrastructure;
+
+// "codes generate" va primero porque sirve para crear la configuración que el resto exige
+if (args is ["codes", "generate"])
+{
+    var (multiplier, offset) = ShortCodeEncoder.GenerateParameters();
+    Console.WriteLine($"CODE_MULTIPLIER={multiplier}");
+    Console.WriteLine($"CODE_OFFSET={offset}");
+    return;
+}
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.Configure<ShortenerOptions>(builder.Configuration.GetSection(ShortenerOptions.SectionName));
+builder.Services.AddOptions<ShortenerOptions>()
+    .Bind(builder.Configuration.GetSection(ShortenerOptions.SectionName))
+    .Validate(
+        o => o is { CodeMultiplier: { } multiplier, CodeOffset: { } offset } && ShortCodeEncoder.IsValid(multiplier, offset),
+        "Faltan Shortener:CodeMultiplier y Shortener:CodeOffset, o no son válidos. Genera un par con: codes generate")
+    .ValidateOnStart();
 
 builder.Services
     .AddApplication()

@@ -1,8 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using UrlShortener.Application.ApiKeys;
 using UrlShortener.Application.ShortUrls;
 using UrlShortener.Domain.ShortUrls;
@@ -156,6 +158,16 @@ public class ApiTests(ApiFixture fixture)
 
         Assert.Equal(HttpStatusCode.Created, (await PostAsync(await api.CreateClientWithNewKeyAsync(), "sinredis1")).StatusCode);
         Assert.Equal(HttpStatusCode.Redirect, (await api.CreateApiClient().GetAsync("/sinredis1")).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("62")]
+    public async Task Sin_parametros_de_codigos_validos_el_api_no_arranca(string multiplier)
+    {
+        await using var api = _api.WithWebHostBuilder(b => b.UseSetting("Shortener:CodeMultiplier", multiplier));
+
+        Assert.Throws<OptionsValidationException>(() => api.CreateClient());
     }
 
     [Fact]

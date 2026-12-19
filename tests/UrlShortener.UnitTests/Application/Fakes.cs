@@ -1,8 +1,14 @@
 using UrlShortener.Application.Abstractions;
 using UrlShortener.Domain.Clicks;
+using UrlShortener.Domain.Codes;
 using UrlShortener.Domain.ShortUrls;
 
 namespace UrlShortener.UnitTests.Application;
+
+internal static class TestEncoder
+{
+    public static readonly ShortCodeEncoder Instance = new(2_176_477_521_739, 1_234_567_890_123);
+}
 
 internal sealed class InMemoryRepository : IShortUrlRepository
 {

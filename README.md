@@ -17,6 +17,17 @@ tests/
   UrlShortener.IntegrationTests  El API completo contra SQL Server y Redis reales (Testcontainers)
 ```
 
+## Configuración inicial
+
+Las contraseñas y los parámetros de los códigos no están en el repo. Copia `.env.example` como `.env`
+(git lo ignora) y complétalo. Este comando genera los dos valores de los códigos:
+
+```bash
+dotnet run --project src/UrlShortener.Api -- codes generate
+```
+
+Usa valores distintos en cada despliegue y no los cambies después de crear links.
+
 ## Levantar todo con Docker
 
 ```bash
@@ -34,6 +45,14 @@ Levanta solo la infraestructura y corre el API local:
 ```bash
 docker compose up -d sqlserver redis
 dotnet run --project src/UrlShortener.Api
+```
+
+Fuera de Docker el API no lee `.env`. La primera vez, guarda los mismos valores con user-secrets:
+
+```bash
+dotnet user-secrets --project src/UrlShortener.Api set "ConnectionStrings:SqlServer" "Server=localhost,1433;Database=UrlShortener;User Id=sa;Password=<SA_PASSWORD>;TrustServerCertificate=True"
+dotnet user-secrets --project src/UrlShortener.Api set "Shortener:CodeMultiplier" "<CODE_MULTIPLIER>"
+dotnet user-secrets --project src/UrlShortener.Api set "Shortener:CodeOffset" "<CODE_OFFSET>"
 ```
 
 ## Pruebas
@@ -88,6 +107,7 @@ Ejemplos listos en `src/UrlShortener.Api/requests.http`.
   reserva un bloque y lo reparte en memoria, así que solo va a la base una vez cada 1000 links.
 - **Códigos no secuenciales**: el ID pasa por una permutación afín módulo 62^7 antes de codificarse en base62,
   así los links consecutivos no se pueden adivinar. Es ofuscación, no criptografía.
+  Los parámetros se configuran en cada despliegue, porque con ellos se puede calcular cualquier código.
 - **Collation BIN2** en la columna `Code`: SQL Server por defecto no distingue mayúsculas y en base62 sí importan.
 - **Cache-aside con Redis**: si Redis se cae, el sistema sigue funcionando contra SQL.
 - **302 en vez de 301**: para no perder visibilidad de los clics cuando se agregue analítica.
